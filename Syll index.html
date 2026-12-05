@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Syllabus Question Bank & PDF Generator</title>
+  <!-- Load Tailwind CSS for responsive layout and modern styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter font for clean typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Clean print styling so students can save a crisp PDF directly */
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+      .print-container {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .page-break-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <!-- Main Application Wrapper -->
+  <div class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+    <!-- Top Header Bar -->
+    <header class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+          <span>Syllabus Exam Prep</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+          Syllabus Question Bank & PDF Builder
+        </h1>
+        <p class="text-sm text-slate-600 mt-1">
+          Syllabus daalo, har unit ka breakdown pao, aur exam practice ke liye PDF download karo.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="loadSampleBtn"
+          type="button"
+          class="px-4 py-2.5 rounded-xl text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+        >
+          Sample Syllabus
+        </button>
+        <button
+          id="printPdfBtn"
+          type="button"
+          disabled
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-sm cursor-pointer"
+        >
+          Save as PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Notification / Status Banner (replaces alert/confirm) -->
+    <div id="statusBanner" class="no-print hidden mt-4 rounded-xl px-4 py-3 text-sm font-medium border"></div>
+
+    <!-- Main Two-Column Grid on Desktop -->
+    <main class="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Input Panel -->
+      <section class="no-print lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+        <h2 class="text-lg font-semibold text-slate-900 mb-4">1. Apna Syllabus Enter Karo</h2>
+
+        <form id="syllabusForm" class="space-y-4">
+          <!-- Subject / Course Title -->
+          <div>
+            <label for="subjectInput" class="block text-sm font-medium text-slate-700 mb-1">
+              Subject / Course Name
+            </label>
+            <input
+              id="subjectInput"
+              type="text"
+              placeholder="e.g., Operating Systems / Class 12 Biology"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            />
+          </div>
+
+          <!-- Question Language Preference -->
+          <div>
+            <label for="langSelect" class="block text-sm font-medium text-slate-700 mb-1">
+              Question Style Language
+            </label>
+            <select
+              id="langSelect"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            >
+              <option value="hinglish" selected>Simple Hinglish (Easy to understand)</option>
+              <option value="english">Clear English (Exam ready)</option>
+            </select>
+          </div>
+
+          <!-- Syllabus Text Area -->
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="syllabusInput" class="block text-sm font-medium text-slate-700">
+                Syllabus / Units / Chapters
+              </label>
+              <span class="text-xs text-slate-400">Unit / Chapter wise likho</span>
+            </div>
+            <textarea
+              id="syllabusInput"
+              rows="11"
+              placeholder="Unit 1: Process Management - CPU scheduling, threads, deadlock&#10;Unit 2: Memory Management - paging, segmentation, virtual memory&#10;Chapter 3: File Systems - allocation methods, directories"
+              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+            ></textarea>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="pt-1 flex flex-col sm:flex-row gap-3">
+            <button
+              id="generateBtn"
+              type="submit"
+              class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm cursor-pointer flex items-center justify-center gap-2"
+            >
+              <span id="generateBtnText">Generate Question Bank</span>
+              <span id="loadingSpinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            </button>
+            <button
+              id="clearBtn"
+              type="button"
+              class="py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition cursor-pointer"
+            >
+              Clear
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right Output / Printable Question Bank Panel -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 print-container">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900">2. Unit-wise Question Bank</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Har unit ke liye: 10 Very Short, 3–5 Short, aur 1–2 Long questions
+            </p>
+          </div>
+          <span id="unitCountBadge" class="hidden px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
+            0 Units
+          </span>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="py-14 text-center px-4">
+          <div class="mx-auto w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-lg mb-3">
+            Q&A
+          </div>
+          <h3 class="text-base font-semibold text-slate-800">Abhi koi Question Bank generate nahi hua</h3>
+          <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
+            Left side mein apna syllabus paste karo ya "Sample Syllabus" click karke turant practice sheet banao.
+          </p>
+        </div>
+
+        <!-- Generated Content Container -->
+        <div id="outputContainer" class="space-y-8 hidden"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DOM ELEMENT REFERENCES
+    // =========================================================================
+    const syllabusForm = document.getElementById('syllabusForm');
+    const subjectInput = document.getElementById('subjectInput');
+    const langSelect = document.getElementById('langSelect');
+    const syllabusInput = document.getElementById('syllabusInput');
+    const generateBtn = document.getElementById('generateBtn');
+    const generateBtnText = document.getElementById('generateBtnText');
+    const loadingSpinner = document.getElementById('loadingSpinner');
+    const clearBtn = document.getElementById('clearBtn');
+    const loadSampleBtn = document.getElementById('loadSampleBtn');
+    const printPdfBtn = document.getElementById('printPdfBtn');
+    const emptyState = document.getElementById('emptyState');
+    const outputContainer = document.getElementById('outputContainer');
+    const unitCountBadge = document.getElementById('unitCountBadge');
+    const statusBanner = document.getElementById('statusBanner');
+
+    const SAMPLE_SUBJECT = 'Computer Networks (Unit-wise Syllabus)';
+    const SAMPLE_SYLLABUS = `Unit 1: Introduction & Physical Layer - Topologies, OSI model, TCP/IP model, guided and unguided media, switching
+Unit 2: Data Link Layer - Framing, error detection and correction, CRC, sliding window protocols, MAC protocols
+Unit 3: Network Layer - IPv4 addressing, subnetting, routing algorithms, shortest path, congestion control`;
+
+    // =========================================================================
+    // HELPER FUNCTIONS FOR UI FEEDBACK & ESCAPING
+    // =========================================================================
+    function showBanner(message, type = 'info') {
+      statusBanner.textContent = message;
+      statusBanner.classList.remove(
+        'hidden',
+        'bg-indigo-50', 'text-indigo-800', 'border-indigo-200',
+        'bg-emerald-50', 'text-emerald-800', 'border-emerald-200',
+        'bg-amber-50', 'text-amber-800', 'border-amber-200'
+      );
+
+      if (type === 'success') {
+        statusBanner.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+      } else if (type === 'warning') {
+        statusBanner.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+      } else {
+        statusBanner.classList.add('bg-indigo-50', 'text-indigo-800', 'border-indigo-200');
+      }
+    }
+
+    function hideBanner() {
+      statusBanner.classList.add('hidden');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text || '';
+      return div.innerHTML;
+    }
+
+    function setLoading(isLoading) {
+      generateBtn.disabled = isLoading;
+      clearBtn.disabled = isLoading;
+      loadSampleBtn.disabled = isLoading;
+      loadingSpinner.classList.toggle('hidden', !isLoading);
+      generateBtnText.textContent = isLoading ? 'Analyzing Syllabus...' : 'Generate Question Bank';
+    }
+
+    // =========================================================================
+    // SYLLABUS PARSER (FALLBACK & PRE-PROCESSING)
+    // Splits raw syllabus text into logical units/chapters cleanly.
+    // =========================================================================
+    function parseSyllabusIntoUnits(rawText) {
+      const lines = rawText
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+
+      const units = [];
+      let currentUnit = null;
+
+      const unitHeaderRegex = /^(unit|chapter|module|part|section)\s*\d*\s*[:.-]?/i;
+
+      for (const line of lines) {
+        if (unitHeaderRegex.test(line)) {
+          if (currentUnit) {
+            units.push(currentUnit);
+          }
+          const parts = line.split(/[:–—-]/);
+          const title = parts[0].trim();
+          const rest = parts.slice(1).join(' - ').trim();
+          currentUnit = {
+            unitTitle: title,
+            topics: rest ? rest.split(',').map(t => t.trim()).filter(Boolean) : []
+          };
+        } else {
+          if (!currentUnit) {
+            currentUnit = {
+              unitTitle: `Unit ${units.length + 1}`,
+              topics: []
+            };
+          }
+          const splitTopics = line
+            .split(/[,;]+/)
+            .map(t => t.replace(/^[-*•\d.)]+\s*/, '').trim())
+            .filter(Boolean);
+          currentUnit.topics.push(...splitTopics);
+        }
+      }
+
+      if (currentUnit) {
+        units.push(currentUnit);
+      }
+
+      // If no clear unit lines were found, group topics into chunks
+      if (units.length === 0 && rawText.trim()) {
+        const allTopics = rawText
+          .split(/[,;\n]+/)
+          .map(t => t.trim())
+          .filter(Boolean);
+        units.push({
+          unitTitle: 'Unit 1',
+          topics: allTopics.slice(0, 8)
+        });
+      }
+
+      return units.map((u, idx) => ({
+        unitTitle: u.unitTitle || `Unit ${idx + 1}`,
+        topics: u.topics.length > 0 ? u.topics : ['Core concepts', 'Key definitions', 'Important applications']
+      }));
+    }
+
+    // =========================================================================
+    // DETERMINISTIC QUESTION GENERATOR (INSTANT & RELIABLE BACKUP + ENGINE)
+    // Guarantees exact counts: 10 Very Short, 3-5 Short, 1-2 Long per unit.
+    // =========================================================================
+    function buildLocalQuestionBank(subject, units, lang) {
+      const isHinglish = lang === 'hinglish';
+      const subjLabel = subject || 'Your Subject';
+
+      return {
+        subject: subjLabel,
+        units: units.map((unit, idx) => {
+          const topics = unit.topics;
+          const t = (i) => topics[i % topics.length];
+
+          const veryShort = [
+            isHinglish
+              ? `${t(0)} ki simple definition kya hai?`
+              : `Define ${t(0)} in one or two lines.`,
+            isHinglish
+              ? `${t(1)} ka main purpose kya hota hai?`
+              : `What is the primary purpose of ${t(1)}?`,
+            isHinglish
+              ? `${t(2)} se related ek key term likho.`
+              : `State one key term associated with ${t(2)}.`,
+            isHinglish
+              ? `Kya ${t(0)} aur ${t(1)} ek dusre se connected hain? Ek line mein batao.`
+              : `How are ${t(0)} and ${t(1)} related in brief?`,
+            isHinglish
+              ? `${t(3)} ka ek real-life example do.`
+              : `Give one practical example of ${t(3)}.`,
+            isHinglish
+              ? `${t(1)} mein sabse important factor kaunsa hai?`
+              : `Identify one critical factor in ${t(1)}.`,
+            isHinglish
+              ? `${t(2)} ka ek advantage likho.`
+              : `Mention one advantage of ${t(2)}.`,
+            isHinglish
+              ? `${t(4)} ka ek limitation ya challenge kya hai?`
+              : `State one limitation or challenge of ${t(4)}.`,
+            isHinglish
+              ? `${t(0)} ko kis parameter se measure ya classify kiya jata hai?`
+              : `How is ${t(0)} commonly classified or measured?`,
+            isHinglish
+              ? `${unit.unitTitle} (${t(5)}) ka ek quick takeaway point likho.`
+              : `Write one quick takeaway from ${t(5)}.`
+          ];
+
+          const shortQuestions = [
+            isHinglish
+              ? `${t(0)} aur ${t(1)} ke beech main differences points mein samjhao.`
+              : `Explain the key differences between ${t(0)} and ${t(1)}.`,
+            isHinglish
+              ? `${t(2)} kaise kaam karta hai? Step-by-step short mein likho.`
+              : `Briefly explain how ${t(2)} works step by step.`,
+            isHinglish
+              ? `${t(3)} ke 3 main advantages aur 2 limitations explain karo.`
+              : `Discuss three advantages and two limitations of ${t(3)}.`,
+            isHinglish
+              ? `Exam ke point of view se ${t(4)} kyun important hai?`
+              : `Why is ${t(4)} important in ${subjLabel}?`
+          ];
+
+          const longQuestions = [
+            isHinglish
+              ? `${unit.unitTitle} ko detail mein samjhao: ${t(0)}, ${t(1)}, aur ${t(2)} ka role examples ke saath clear karo.`
+              : `Provide a detailed explanation of ${unit.unitTitle}, covering ${t(0)}, ${t(1)}, and ${t(2)} with suitable examples.`,
+            isHinglish
+              ? `${t(3)} aur ${t(4)} ko thoroughly analyze karo — unki working, benefits, aur practical scenarios ke saath.`
+              : `Thoroughly analyze ${t(3)} and ${t(4)}, detailing their working mechanisms, benefits, and practical applications.`
+          ];
+
+          return {
+            unitNumber: idx + 1,
+            unitTitle: unit.unitTitle,
+            overview: isHinglish
+              ? `Is unit mein hum ${topics.slice(0, 4).join(', ')} jaise topics par focus kar rahe hain taaki concepts clear aur exam-ready ho sakein.`
+              : `This unit focuses on ${topics.slice(0, 4).join(', ')} to build strong conceptual clarity for exams.`,
+            keyTopics: topics.slice(0, 6),
+            veryShort,
+            short: shortQuestions,
+            long: longQuestions
+          };
+        })
+      };
+    }
+
+    // =========================================================================
+    // GEMINI API CALL WITH EXPONENTIAL BACKOFF & STRUCTURED JSON SCHEMA
+    // =========================================================================
+    async function generateWithGemini(subject, syllabusText, lang) {
+      const apiKey = '';
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const styleInstruction =
+        lang === 'hinglish'
+          ? 'Write all explanations, overviews, and questions in simple, clear Hinglish (Hindi written in Roman/English script mixed naturally with academic terms) so an Indian student can understand effortlessly without heavy jargon.'
+          : 'Write all explanations, overviews, and questions in clear, student-friendly English.';
+
+      const systemInstruction = `You are a helpful academic study assistant. Analyze the student's syllabus unit by unit or chapter by chapter. ${styleInstruction} For EVERY single unit/chapter in the syllabus, provide:
+1. A brief, clear overview of the unit.
+2. Key topics covered in that unit.
+3. Exactly 10 Very Short Answer questions (1-2 lines / quick recall).
+4. Between 3 and 5 Short Answer questions (3-5 lines / explanation or comparison).
+5. Between 1 and 2 Long Answer questions (detailed / analytical / example-based).`;
+
+      const prompt = `Subject: ${subject || 'General Syllabus'}\n\nSyllabus:\n${syllabusText}\n\nGenerate a complete unit-by-unit study breakdown and question bank following the exact counts per unit.`;
+
+      const payload = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              subject: { type: 'STRING' },
+              units: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    unitNumber: { type: 'INTEGER' },
+                    unitTitle: { type: 'STRING' },
+                    overview: { type: 'STRING' },
+                    keyTopics: {
+                      type: 'ARRAY',
+                      items: { type: 'STRING' }
+                    },
+                    veryShort: {
+                      type: 'ARRAY',
+                      items: { type: 'STRING' }
+                    },
+                    short: {
+                      type: 'ARRAY',
+                      items: { type: 'STRING' }
+                    },
+                    long: {
+                      type: 'ARRAY',
+                      items: { type: 'STRING' }
+                    }
+                  },
+                  required: ['unitNumber', 'unitTitle', 'overview', 'keyTopics', 'veryShort', 
